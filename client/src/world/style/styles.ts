@@ -19,9 +19,21 @@
 //              the town atlas, ordered dithering, 15-bit colour, short fog.
 //              Lodestone's palette, not any particular game's.
 //
-// See docs/decisions/0023-art-direction.md.
+//   hearth     the default since playtest 6 (Nicole: "cs2 on low graphics is
+//              still weirdly beautiful and it runs so well... make a new one
+//              based off this and valheim's similar principles"). Beauty from
+//              light, not from cost: warm sun against cool sky-lit shade,
+//              contact and crease shading from the depth buffer (the
+//              grounded, baked-light look), shadows and anti-aliasing on every
+//              tier, a light sharpen instead of a supersampled buffer, olive
+//              (not neon) greens, layered aerial haze and Valheim's valley fog,
+//              glowing hearths. It re-spends the budget (see StyleBudget): Low
+//              gains shadows and FXAA, high-DPI screens render at 1.5x.
+//   lodestone  shown as "Legacy": the playtest 2 default (below).
+//
+// See docs/decisions/0023-art-direction.md and 0025-hearth-art-style.md.
 
-import type { VisualStyle } from '../../stores/qualityStore';
+import type { AntiAlias, ShadowMode, VisualStyle } from '../../stores/qualityStore';
 
 export interface StyleProfile {
   label: string;
@@ -61,6 +73,8 @@ export interface StyleProfile {
   fogRange: [number, number] | null;
   /** Night exposure lift multiplier (lower = darker nights). */
   nightExposure: number;
+  /** Daylight exposure multiplier (above ground): below 1 = richer, lower-key colour. */
+  exposure: number;
   /** Sky: saturation, brightness, painterly banding 0..1. */
   skySat: number;
   skyBright: number;
@@ -79,8 +93,46 @@ export interface StyleProfile {
   /** Water: shallow turquoise boost and shore foam. */
   waterTurquoise: number;
   waterFoam: number;
+  /** Water: the second (broken) foam band at the shore. */
+  waterBand: number;
+  // Hearth (playtest 6). Light-first shading; all uniforms, no recompile.
+  /** Sun colour multiplier (warmth) and level. */
+  sun: [number, number, number];
+  sunLevel: number;
+  /** Sky (hemisphere) ambient colour multiplier (cool shade) and level. */
+  ambient: [number, number, number];
+  ambientLevel: number;
+  /** Grade lift added to the shadows (split toning: cool shade under a warm gain). */
+  lift: [number, number, number];
+  /** Pull neon yellow-greens toward olive, 0..1 (screen pass). */
+  greenTame: number;
+  /** Contact / crease shading from the depth buffer: strength 0..1 and world radius (m). */
+  ao: number;
+  aoRadius: number;
+  /** Contrast-adaptive sharpen 0..1 (its own small pass, see StyleBudget.sharpen). */
+  sharpen: number;
   // Retro.
   retro: RetroProfile | null;
+  /** How the style re-spends the quality budget (resolveGraphics); null = the tier as is. */
+  budget: StyleBudget | null;
+}
+
+/**
+ * Hearth's "light first" budget: what makes a picture read (shadows, clean
+ * edges) is kept on every tier; raw pixel count is traded for a sharpen.
+ * Each rule yields to the player's own override of that control.
+ */
+export interface StyleBudget {
+  /** Shadows at least this (Low: off -> low). Raised shadows are a light rig: this many cascades over this reach (m). */
+  shadowsFloor: ShadowMode;
+  shadowFloorCascades: number;
+  shadowFloorDistance: number;
+  /** Anti-aliasing at least FXAA (Low: off -> fxaa), even with post effects off. */
+  aaFloor: AntiAlias;
+  /** Device-pixel-ratio cap (the sharpen pass keeps the edges crisp). */
+  dprCap: number;
+  /** Ambient life (birds, motes, fireflies, leaves) at full count on Low too: particles are cheap and make the air alive. */
+  fullLife: boolean;
 }
 
 export interface RetroProfile {
@@ -95,9 +147,56 @@ export interface RetroProfile {
 }
 
 export const STYLES: Record<VisualStyle, StyleProfile> = {
+  hearth: {
+    label: 'Hearth',
+    blurb: 'Warm sun, cool shade, grounded contact shadows and crisp, clean detail. Built to look good on every quality setting.',
+    // Nearly physical light: a whisper of banding so faces still read as planes.
+    toon: 0.15,
+    toonBands: 2,
+    toonSoft: 0.32,
+    rim: 0.12,
+    outline: 0,
+    posterize: 0,
+    vignette: 0.16,
+    quantize: 0,
+    saturation: 0.02,
+    contrast: 1.08,
+    tint: [1.035, 1.0, 0.95],
+    // Layered depth: clear near air, a deep blue-grey distance, fog that pools in hollows.
+    fog: 1.3,
+    fogFloor: 0.0009,
+    nightFog: 0.0042,
+    haze: 2.4,
+    fogRange: null,
+    nightExposure: 0.72,
+    exposure: 0.92,
+    skySat: 1.12,
+    skyBright: 0.97,
+    skyBands: 0,
+    bloomIntensity: 0.62,
+    bloomThreshold: 1.0,
+    rays: 1.1,
+    torch: 2.3,
+    windSweep: 1.3,
+    windSheen: 0.14,
+    waterTurquoise: 0.85,
+    waterFoam: 1.1,
+    waterBand: 0.25,
+    sun: [1.07, 1.0, 0.88],
+    sunLevel: 1.15,
+    ambient: [0.86, 0.96, 1.14],
+    ambientLevel: 0.74,
+    lift: [0.0, 0.006, 0.02],
+    greenTame: 0.55,
+    ao: 0.7,
+    aoRadius: 1.0,
+    sharpen: 0.4,
+    retro: null,
+    budget: { shadowsFloor: 'low', shadowFloorCascades: 1, shadowFloorDistance: 80, aaFloor: 'fxaa', dprCap: 1.5, fullLife: true },
+  },
   lodestone: {
-    label: 'Lodestone',
-    blurb: 'Soft cel light, bright painterly skies, deep haze, moody fog and warm firelight.',
+    label: 'Legacy',
+    blurb: 'The original look: soft cel light, bright painterly skies, deep haze and warm firelight.',
     toon: 0.6,
     toonBands: 2,
     toonSoft: 0.16,
@@ -115,6 +214,7 @@ export const STYLES: Record<VisualStyle, StyleProfile> = {
     haze: 1.6,
     fogRange: null,
     nightExposure: 0.8,
+    exposure: 1,
     skySat: 1.18,
     skyBright: 1.08,
     skyBands: 0,
@@ -126,7 +226,18 @@ export const STYLES: Record<VisualStyle, StyleProfile> = {
     windSheen: 0.22,
     waterTurquoise: 1,
     waterFoam: 1,
+    waterBand: 0.25,
+    sun: [1, 1, 1],
+    sunLevel: 1,
+    ambient: [1, 1, 1],
+    ambientLevel: 1,
+    lift: [0, 0, 0],
+    greenTame: 0,
+    ao: 0,
+    aoRadius: 0.7,
+    sharpen: 0,
     retro: null,
+    budget: null,
   },
   painterly: {
     label: 'Painterly',
@@ -148,6 +259,7 @@ export const STYLES: Record<VisualStyle, StyleProfile> = {
     haze: 1.3,
     fogRange: null,
     nightExposure: 1.1,
+    exposure: 1,
     skySat: 1.25,
     skyBright: 1.06,
     skyBands: 0.7,
@@ -159,7 +271,18 @@ export const STYLES: Record<VisualStyle, StyleProfile> = {
     windSheen: 0.18,
     waterTurquoise: 1.2,
     waterFoam: 1.3,
+    waterBand: 0,
+    sun: [1, 1, 1],
+    sunLevel: 1,
+    ambient: [1, 1, 1],
+    ambientLevel: 1,
+    lift: [0, 0, 0],
+    greenTame: 0,
+    ao: 0,
+    aoRadius: 0.7,
+    sharpen: 0,
     retro: null,
+    budget: null,
   },
   grim: {
     label: 'Grim',
@@ -181,6 +304,7 @@ export const STYLES: Record<VisualStyle, StyleProfile> = {
     haze: 2.6,
     fogRange: null,
     nightExposure: 0.45,
+    exposure: 1,
     skySat: 0.7,
     skyBright: 0.85,
     skyBands: 0,
@@ -192,7 +316,18 @@ export const STYLES: Record<VisualStyle, StyleProfile> = {
     windSheen: 0,
     waterTurquoise: 0,
     waterFoam: 0.6,
+    waterBand: 0,
+    sun: [1, 1, 1],
+    sunLevel: 1,
+    ambient: [1, 1, 1],
+    ambientLevel: 1,
+    lift: [0, 0, 0],
+    greenTame: 0,
+    ao: 0,
+    aoRadius: 0.7,
+    sharpen: 0,
     retro: null,
+    budget: null,
   },
   retro: {
     label: 'Retro 32-bit',
@@ -214,6 +349,7 @@ export const STYLES: Record<VisualStyle, StyleProfile> = {
     haze: 1.0,
     fogRange: [45, 230],
     nightExposure: 0.9,
+    exposure: 1,
     skySat: 1.0,
     skyBright: 1.0,
     skyBands: 0.35,
@@ -225,11 +361,22 @@ export const STYLES: Record<VisualStyle, StyleProfile> = {
     windSheen: 0,
     waterTurquoise: 0.4,
     waterFoam: 0.5,
+    waterBand: 0,
+    sun: [1, 1, 1],
+    sunLevel: 1,
+    ambient: [1, 1, 1],
+    ambientLevel: 1,
+    lift: [0, 0, 0],
+    greenTame: 0,
+    ao: 0,
+    aoRadius: 0.7,
+    sharpen: 0,
     retro: { lines: 240, snap: [160, 120], affine: 1, maxView: 520 },
+    budget: null,
   },
 };
 
-export const STYLE_ORDER: VisualStyle[] = ['lodestone', 'painterly', 'grim', 'retro'];
+export const STYLE_ORDER: VisualStyle[] = ['hearth', 'lodestone', 'painterly', 'grim', 'retro'];
 
 export function isVisualStyle(v: unknown): v is VisualStyle {
   return typeof v === 'string' && v in STYLES;

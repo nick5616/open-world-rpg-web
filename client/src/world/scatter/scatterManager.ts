@@ -589,6 +589,11 @@ export class ScatterManager {
     return null;
   }
 
+  /** Everything in range asked for, generated and binned (the loading screen waits on it). */
+  idle(): boolean {
+    return this.lastRequestAt > 0 && this.pending.size === 0 && !this.dirty && (this.tier.grassDistance <= 0 || !this.grassDirty);
+  }
+
   update(camera: THREE.Camera, nowMs: number): void {
     if (this.disposed) return;
     const p = camera.position;

@@ -1,0 +1,167 @@
+{
+  "date": "2026-12-09T01:00:22.259Z",
+  "base": "http://127.0.0.1:5383",
+  "windowMs": 5000,
+  "results": [
+    {
+      "tier": "low",
+      "config": "legacy",
+      "rounds": [
+        {
+          "p50": 6.1,
+          "p90": 7.6,
+          "frames": 800,
+          "calls": 184,
+          "shadowCalls": 0
+        },
+        {
+          "p50": 3.8,
+          "p90": 5.2,
+          "frames": 1255,
+          "calls": 183,
+          "shadowCalls": 0
+        }
+      ]
+    },
+    {
+      "tier": "low",
+      "config": "hearth",
+      "rounds": [
+        {
+          "p50": 7.9,
+          "p90": 9.6,
+          "frames": 624,
+          "calls": 220,
+          "shadowCalls": 34
+        },
+        {
+          "p50": 4.9,
+          "p90": 8.6,
+          "frames": 904,
+          "calls": 219,
+          "shadowCalls": 34
+        }
+      ]
+    },
+    {
+      "tier": "low",
+      "config": "hearth-noshadow",
+      "rounds": [
+        {
+          "p50": 4.5,
+          "p90": 6.5,
+          "frames": 1021,
+          "calls": 185,
+          "shadowCalls": 0
+        },
+        {
+          "p50": 8.2,
+          "p90": 12.6,
+          "frames": 566,
+          "calls": 186,
+          "shadowCalls": 0
+        }
+      ]
+    },
+    {
+      "tier": "low",
+      "config": "hearth-noaa",
+      "rounds": [
+        {
+          "p50": 4.6,
+          "p90": 6.5,
+          "frames": 1018,
+          "calls": 218,
+          "shadowCalls": 34
+        },
+        {
+          "p50": 9.1,
+          "p90": 12,
+          "frames": 533,
+          "calls": 219,
+          "shadowCalls": 34
+        }
+      ]
+    },
+    {
+      "tier": "high",
+      "config": "legacy",
+      "rounds": [
+        {
+          "p50": 10.9,
+          "p90": 13.5,
+          "frames": 444,
+          "calls": 442,
+          "shadowCalls": 156
+        },
+        {
+          "p50": 9.6,
+          "p90": 12.2,
+          "frames": 502,
+          "calls": 441,
+          "shadowCalls": 156
+        }
+      ]
+    },
+    {
+      "tier": "high",
+      "config": "hearth",
+      "rounds": [
+        {
+          "p50": 11.2,
+          "p90": 13.4,
+          "frames": 439,
+          "calls": 443,
+          "shadowCalls": 156
+        },
+        {
+          "p50": 9.9,
+          "p90": 12.1,
+          "frames": 491,
+          "calls": 442,
+          "shadowCalls": 156
+        }
+      ]
+    },
+    {
+      "tier": "high",
+      "config": "hearth-noshadow",
+      "rounds": [
+        {
+          "p50": 7,
+          "p90": 10,
+          "frames": 659,
+          "calls": 286,
+          "shadowCalls": 0
+        },
+        {
+          "p50": 7.5,
+          "p90": 9.3,
+          "frames": 655,
+          "calls": 287,
+          "shadowCalls": 0
+        }
+      ]
+    },
+    {
+      "tier": "high",
+      "config": "hearth-noaa",
+      "rounds": [
+        {
+          "p50": 11.4,
+          "p90": 14.4,
+          "frames": 427,
+          "calls": 442,
+          "shadowCalls": 156
+        },
+        {
+          "p50": 9.6,
+          "p90": 11.6,
+          "frames": 511,
+          "calls": 443,
+          "shadowCalls": 156
+        }
+      ]
+    }
+  ]
+}

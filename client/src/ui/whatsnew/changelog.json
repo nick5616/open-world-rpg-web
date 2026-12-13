@@ -1,5 +1,26 @@
 [
   {
+    "id": "pt6-way-in",
+    "date": "2026-12-09",
+    "title": "A new way into the world",
+    "items": [
+      "The loading screen stays up until the world is completely ready: the ground under you, every shader, the towns, the trees and grass, then a few smooth frames. Nothing of the game shows before that, and keys pressed while it loads do nothing.",
+      "Watch a landscape rise while the real one is built: hills that take their colour, a sunset, forests and a town whose windows light up when it is done. On a wide screen a checklist shows every step, how long it took and what is happening right now.",
+      "A first visit loads faster: the game no longer prepares its shaders one at a time before the world appears.",
+      "If a step takes unusually long, you can choose to go in early and let the rest finish around you."
+    ]
+  },
+  {
+    "id": "pt6-hearth",
+    "date": "2026-12-08",
+    "title": "A new look: Hearth",
+    "items": [
+      "The world has a new default look, Hearth: warm sunlight against cool, sky-lit shade, soft contact shadows where walls meet the ground and grass meets your boots, deeper olive greens instead of neon ones, layered haze in the distance and brighter firelight at night.",
+      "Built to look good on every quality setting: Low now keeps sun shadows near you and smooth edges for a millisecond or two more per frame on a desktop GPU. High-DPI screens render a little lighter and stay crisp with a sharpening pass.",
+      "Prefer the old look? It is still there as Legacy under Graphics (F10) > Visual style."
+    ]
+  },
+  {
     "id": "pt6-polish",
     "date": "2026-11-20",
     "title": "Polish",

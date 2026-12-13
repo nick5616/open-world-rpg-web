@@ -210,6 +210,7 @@ export function GraphicsPanel() {
         {g.custom ? `Custom (on ${LABEL[q.setting]})` : q.setting === 'auto' ? `Auto: running ${LABEL[g.tier]}` : LABEL[q.setting]}
         {q.setting === 'auto' && det ? ` · detected ${LABEL[det.tier]}${det.frameMs !== null ? ` (${det.frameMs} ms frames)` : ''}` : ''}
         {retro ? ' · Retro caps view distance, AA and post effects' : ''}
+        {STYLES[q.style]?.budget ? ' · Hearth keeps shadows and anti-aliasing on every preset' : ''}
       </div>
 
       <Row name="Render scale" hint="Fraction of the screen resolution rendered" dim={retro}>

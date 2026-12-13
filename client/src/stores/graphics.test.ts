@@ -78,13 +78,41 @@ describe('quality presets', () => {
 });
 
 describe('visual styles', () => {
-  it('every style is complete and the default is Lodestone', () => {
-    expect(STYLE_ORDER).toEqual(['lodestone', 'painterly', 'grim', 'retro']);
+  it('every style is complete and the default is Hearth (playtest 6), the old default shown as Legacy', () => {
+    expect(STYLE_ORDER).toEqual(['hearth', 'lodestone', 'painterly', 'grim', 'retro']);
     for (const id of STYLE_ORDER) {
       const s = STYLES[id];
       for (const [k, v] of Object.entries(s)) if (typeof v === 'number') expect(Number.isFinite(v), `${id}.${k}`).toBe(true);
+      for (const k of ['tint', 'sun', 'ambient', 'lift'] as const) expect(s[k].every(Number.isFinite), `${id}.${k}`).toBe(true);
     }
-    expect(migrateQuality(null, 1).style).toBe('lodestone');
+    expect(migrateQuality(null, 3).style).toBe('hearth');
+    expect(STYLES.lodestone.label).toBe('Legacy');
+  });
+  it('Hearth keeps shadows and clean edges on Low as a light rig, and yields to the player', () => {
+    const low = resolveGraphics('low', 'low', {}, 'hearth');
+    expect(low.controls.shadows).toBe('low');
+    expect(low.shadowCascades).toBe(1);
+    expect(low.shadowDistance).toBeLessThanOrEqual(80);
+    expect(low.fxaa).toBe(true); // even with post effects off (Low)
+    expect(low.bloom || low.godRays).toBe(false); // Low's costly post stays off
+    expect(low.sharpen).toBe(true);
+    expect(low.world.grassDistance).toBe(0);
+    // A control set by hand wins.
+    const own = resolveGraphics('low', 'low', { shadows: 'off', antialias: 'off', dprCap: 2 }, 'hearth');
+    expect(own.shadowCascades).toBe(0);
+    expect(own.fxaa).toBe(false);
+    expect(own.controls.dprCap).toBe(2);
+    // Medium and up keep their own rigs and MSAA; high-DPI screens render at 1.5x.
+    const high = resolveGraphics('high', 'high', {}, 'hearth');
+    expect(high.shadowCascades).toBe(3);
+    expect(high.msaa).toBe(4);
+    expect(high.controls.dprCap).toBe(1.5);
+    expect(pixelRatioFor(high, 2, 1080)).toBeCloseTo(1.5);
+    // Legacy and the other styles: no sharpen pass, no raised rig.
+    for (const s of ['lodestone', 'painterly', 'grim', 'retro'] as const) {
+      expect(resolveGraphics('low', 'low', {}, s).sharpen).toBe(false);
+      expect(resolveGraphics('low', 'low', {}, s).shadowCascades).toBe(0);
+    }
   });
   it('no style is named after another game', () => {
     for (const id of STYLE_ORDER) expect(`${id} ${STYLES[id].label} ${STYLES[id].blurb}`.toLowerCase()).not.toMatch(/queen|king's field|zelda|valheim|breath of the wild|playstation|ps1/);
@@ -216,7 +244,7 @@ describe('auto-detect', () => {
 describe('migration of the stored value', () => {
   it('version 0 ({ setting }) keeps the setting and gets the new defaults', () => {
     for (const setting of ['auto', 'low', 'medium', 'high'] as const) {
-      expect(migrateQuality({ setting }, 0)).toEqual({ setting, overrides: {}, style: 'lodestone', effects: 'auto', detected: null, autoNoticed: null });
+      expect(migrateQuality({ setting }, 0)).toEqual({ setting, overrides: {}, style: 'hearth', effects: 'auto', detected: null, autoNoticed: null });
     }
   });
   it('a bare tier string and junk are read safely', () => {
@@ -236,6 +264,12 @@ describe('migration of the stored value', () => {
     expect(v2.detected?.tier).toBe('high');
     expect(v2.autoNoticed).toBe('high');
   });
+  it('version 2 -> 3 (playtest 6): the old default moves to Hearth once; chosen styles and a later Legacy pick stay', () => {
+    expect(migrateQuality({ setting: 'high', style: 'lodestone' }, 2).style).toBe('hearth');
+    expect(migrateQuality({ setting: 'high', style: 'grim' }, 2).style).toBe('grim');
+    expect(migrateQuality({ setting: 'high', style: 'retro' }, 1).style).toBe('retro');
+    expect(migrateQuality({ setting: 'high', style: 'lodestone' }, 3).style).toBe('lodestone');
+  });
   it('version 1 values are validated and clamped', () => {
     const m = migrateQuality({ setting: 'ultra', style: 'retro', effects: 'low', overrides: { renderScale: 0.1, viewDistance: 99999, shadows: 'max', antialias: 'msaa2', post: 'yes', maxFps: 60 }, detected: { renderer: 'r', gpuTier: 'high', tier: 'medium', frameMs: 27 } }, 1);
     expect(m.setting).toBe('ultra');
@@ -244,7 +278,7 @@ describe('migration of the stored value', () => {
     expect(m.overrides).toEqual({ renderScale: 0.5, viewDistance: 3000, antialias: 'msaa2', maxFps: 60 });
     expect(m.detected).toBeNull(); // version 1 detection is dropped (see above)
     expect(migrateQuality({ detected: { renderer: 'r', gpuTier: 'high', tier: 'medium', frameMs: 27 } }, 2).detected?.tier).toBe('medium');
-    expect(migrateQuality({ style: 'queens' }, 1).style).toBe('lodestone');
+    expect(migrateQuality({ style: 'queens' }, 1).style).toBe('hearth');
     expect(sanitizeOverrides({ foliage: Number.NaN })).toEqual({});
   });
 });
@@ -289,7 +323,15 @@ describe('persistence (localStorage)', () => {
     expect(s.setting).toBe('low');
     expect(s.tier).toBe('low');
     expect(s.shaderTier).toBe('low');
-    expect(s.style).toBe('lodestone');
+    expect(s.style).toBe('hearth');
+  });
+  it('a player on the old default lands on Hearth; one who picks Legacy afterwards keeps it', async () => {
+    mem.set(QUALITY_STORAGE_KEY, JSON.stringify({ state: { setting: 'medium', overrides: {}, style: 'lodestone', effects: 'auto' }, version: 2 }));
+    let store = await fresh();
+    expect(store.getState().style).toBe('hearth');
+    store.getState().setStyle('lodestone');
+    store = await fresh();
+    expect(store.getState().style).toBe('lodestone');
   });
   it('reads a raw legacy string', async () => {
     mem.set(QUALITY_STORAGE_KEY, 'medium');
@@ -303,7 +345,7 @@ describe('persistence (localStorage)', () => {
     store.getState().setStyle('grim');
     store.getState().setEffects('medium');
     const saved = JSON.parse(mem.get(QUALITY_STORAGE_KEY)!);
-    expect(saved.version).toBe(2);
+    expect(saved.version).toBe(3);
     expect(saved.state).toMatchObject({ setting: 'ultra', overrides: { shadows: 'low', maxFps: 90 }, style: 'grim', effects: 'medium' });
     store = await fresh();
     const s = store.getState();

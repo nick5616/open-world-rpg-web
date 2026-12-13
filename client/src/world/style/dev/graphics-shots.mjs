@@ -29,7 +29,9 @@ import { chromium } from 'playwright';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, '..', '..', '..', '..', '..');
-const evidence = path.join(root, 'docs', 'evidence');
+// LODESTONE_SHOTS_OUT: write somewhere else (a before/after comparison that should not replace the evidence).
+const evidence = process.env.LODESTONE_SHOTS_OUT ? path.resolve(process.env.LODESTONE_SHOTS_OUT) : path.join(root, 'docs', 'evidence');
+fs.mkdirSync(evidence, { recursive: true });
 const arg = (k, d) => {
   const i = process.argv.indexOf(k);
   return i >= 0 ? process.argv[i + 1] : d;
@@ -37,12 +39,14 @@ const arg = (k, d) => {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const software = process.env.LODESTONE_BENCH_GL === 'swiftshader';
 const gpuArgs = software ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'];
+// LODESTONE_BENCH_UNCAPPED=1: no vsync, so frame times show the real cost (style A/B on one machine).
+if (process.env.LODESTONE_BENCH_UNCAPPED === '1') gpuArgs.push('--disable-gpu-vsync', '--disable-frame-rate-limit');
 
-const ALL_STYLES = ['lodestone', 'painterly', 'grim', 'retro'];
+const ALL_STYLES = ['hearth', 'lodestone', 'painterly', 'grim', 'retro'];
 const ALL_SCENES = ['day-town', 'dusk-meadow', 'night-fire', 'cave', 'rain', 'spell'];
 const styles = arg('--only', ALL_STYLES.join(',')).split(',');
 const scenes = arg('--scenes', ALL_SCENES.join(',')).split(',');
-const lowStyles = arg('--low', 'lodestone,retro').split(',').filter(Boolean);
+const lowStyles = arg('--low', 'hearth,lodestone,retro').split(',').filter(Boolean);
 
 let base = process.env.LODESTONE_CLIENT_URL;
 let vite = null;
@@ -81,7 +85,7 @@ async function session(tier) {
   const browser = await chromium.launch({ headless: true, args: gpuArgs });
   const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
   await context.addInitScript((t) => {
-    localStorage.setItem('lodestone_quality_settings', JSON.stringify({ state: { setting: t, overrides: {}, style: 'lodestone', effects: 'auto', detected: null }, version: 1 }));
+    localStorage.setItem('lodestone_quality_settings', JSON.stringify({ state: { setting: t, overrides: {}, style: 'hearth', effects: 'auto', detected: null }, version: 3 }));
     const w = window;
     w.__shots = { frames: [], rec: false };
     let last = performance.now();
@@ -211,7 +215,7 @@ async function placeScene(page, scene, P) {
 
 async function shoot(page, errors, tier, style, scene) {
   await L(page, (s) => window.__lodestone.setStyle(s), style);
-  await sleep(style === 'retro' ? 2500 : 1200); // Retro rebuilds the post chain (warm-up)
+  await sleep(style === 'retro' || style === 'hearth' ? 2500 : 1200); // Retro and Hearth rebuild the post chain (warm-up)
   await cleanHud(page);
   await L(page, () => {
     window.__shots.frames = [];
@@ -260,7 +264,7 @@ for (const tier of ['high', 'low']) {
     if (tier === 'high') {
       // The Graphics screen itself, over the day town.
       await placeScene(page, 'day-town', P);
-      await L(page, () => window.__lodestone.setStyle('lodestone'));
+      await L(page, () => window.__lodestone.setStyle('hearth'));
       await page.keyboard.press('F10');
       await sleep(800);
       await page.screenshot({ path: path.join(evidence, 'pt2-graphics-panel.png') });

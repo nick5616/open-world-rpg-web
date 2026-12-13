@@ -12,6 +12,7 @@ import type { GroundQuery } from '../sim/ground';
 import type { PlayerDriver } from '../scene/PlayerController';
 import { DEFAULT_GROUND } from '../scene/groundContext';
 import { useAppStore } from '../stores/appStore';
+import { useLoadingStore } from '../stores/loadingStore';
 import { useDebugStore } from '../stores/debugStore';
 import { localPlayer, netStats } from '../state/live';
 import { startSocial, stopSocial, useSocialStore } from '../social';
@@ -63,7 +64,7 @@ function preferredTransport(): 'auto' | 'websocket' | 'webtransport' {
 
 function Overlay({ children }: { children: ReactNode }) {
   return (
-    <div data-testid="net-overlay" style={{ position: 'fixed', inset: 0, display: 'grid', placeItems: 'center', background: 'rgba(8,10,16,0.72)', zIndex: 30, font: '15px system-ui, sans-serif', color: '#e9ecef' }}>
+    <div data-testid="net-overlay" style={{ position: 'fixed', inset: 0, display: 'grid', placeItems: 'center', background: 'rgba(8,10,16,0.72)', zIndex: 90, font: '15px system-ui, sans-serif', color: '#e9ecef' }}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12, alignItems: 'center', maxWidth: 460, textAlign: 'center' }}>{children}</div>
     </div>
   );
@@ -196,6 +197,10 @@ export function NetPlay({ ready }: { ready: ReadySession }) {
   useEffect(() => {
     if (phase.kind === 'playing') setAutoTries(0);
   }, [phase.kind]);
+  // Connecting is the loading screen's second stage (ui/loading), with the character's name under it.
+  useEffect(() => {
+    if (phase.kind === 'connecting') useLoadingStore.getState().advance('connect', { detail: ready.character.name });
+  }, [phase.kind, ready]);
 
   const reconnect = useCallback(async () => {
     setPhase({ kind: 'connecting' });
@@ -260,12 +265,6 @@ export function NetPlay({ ready }: { ready: ReadySession }) {
         </WorldCanvas>
       )}
       {driver && session && <NightHud />}
-      {phase.kind === 'connecting' && (
-        <Overlay>
-          <div data-testid="net-connecting">Connecting to {ready.zoneId}…</div>
-          <div style={{ opacity: 0.6, fontSize: 13 }}>{ready.character.name}</div>
-        </Overlay>
-      )}
       {ended && copy && (
         <Overlay>
           <div data-testid="net-ended" style={{ fontSize: 19, fontFamily: 'Georgia, serif', color: '#f3d48a' }}>

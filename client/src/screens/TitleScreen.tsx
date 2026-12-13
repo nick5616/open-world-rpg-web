@@ -7,6 +7,7 @@ import { PROTOCOL_VERSION } from '@lodestone/contracts';
 import { useAppStore } from '../stores/appStore';
 import { SOLO } from '../config';
 import { CaveBackdrop } from './stage/CaveBackdrop';
+import { LodestoneMark } from '../ui/loading/LodestoneMark';
 
 export function TitleScreen() {
   const start = useAppStore((s) => s.startFromTitle);
@@ -23,21 +24,7 @@ export function TitleScreen() {
     <CaveBackdrop variant="title">
       <style>{TITLE_CSS}</style>
       <div style={centre}>
-        <svg className="ls-mark" width="74" height="86" viewBox="0 0 74 86" aria-hidden>
-          <defs>
-            <linearGradient id="lsg1" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stopColor="#e9f0ff" />
-              <stop offset="0.45" stopColor="#8fb0ff" />
-              <stop offset="1" stopColor="#5b3fc4" />
-            </linearGradient>
-          </defs>
-          <polygon points="37,2 70,26 60,82 14,82 4,26" fill="url(#lsg1)" opacity="0.95" />
-          <polygon points="37,2 70,26 37,38" fill="#ffffff" opacity="0.55" />
-          <polygon points="37,2 4,26 37,38" fill="#bfd0ff" opacity="0.5" />
-          <polygon points="37,38 70,26 60,82" fill="#2c3f9a" opacity="0.55" />
-          <polygon points="37,38 4,26 14,82" fill="#7a63d6" opacity="0.45" />
-          <polygon points="37,38 60,82 14,82" fill="#3b2a8f" opacity="0.4" />
-        </svg>
+        <LodestoneMark className="ls-mark" />
         <h1 className="ls-logo" data-testid="title-logo">
           LODESTONE
         </h1>

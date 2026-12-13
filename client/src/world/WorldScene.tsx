@@ -12,7 +12,7 @@ import { DAY_LENGTH_S } from '@lodestone/contracts';
 import { PARAM } from '@lodestone/worldgen';
 import { localPlayer, netStats, worldClock } from '../state/live';
 import { useDebugStore } from '../stores/debugStore';
-import { useQualityStore } from '../stores/qualityStore';
+import { DEFAULT_STYLE, useQualityStore } from '../stores/qualityStore';
 import { getGraphics, useGraphics } from '../stores/graphics';
 import { useNightHud } from '../systems/night';
 import type { WorldRuntime } from './core/runtime';
@@ -236,7 +236,10 @@ export function WorldScene({ runtime }: Props) {
     world.scatter.applyTier(wt);
     world.waterU.uDetail.value = wt.waterDetail ? 1 : 0;
   }, [world, wt, viewDistance, g.normalMaps, g.shaderTier]);
-  const { shadowCascades, shadowDistance, shadowMapSize, bloom, godRays, msaa, fxaa, spellScreen } = g;
+  // Ambient life: Low halves it, except in Hearth (playtest 6: particles are cheap and keep the air alive).
+  const fullLife = g.tier !== 'low' || STYLES[g.style]?.budget?.fullLife === true;
+  useEffect(() => world.life.setScale(fullLife ? 1 : 0.5), [world, fullLife]);
+  const { shadowCascades, shadowDistance, shadowMapSize, bloom, godRays, msaa, fxaa, spellScreen, sharpen } = g;
   useEffect(() => {
     const sun = new SunShadows(world.root, camera, { cascades: shadowCascades, distance: shadowDistance, mapSize: shadowMapSize });
     world.terrain.onMaterial = (m) => sun.setupMaterial(m);
@@ -258,7 +261,7 @@ export function WorldScene({ runtime }: Props) {
     sun.updateFrustums();
     gl.shadowMap.enabled = shadowCascades > 0;
     // Playtest 2 spell screen effect (shockwave/shake/flash): medium and up, never in Retro (it is meant to be cheap).
-    const post = new PostFX(gl, scene, camera, { multisampling: msaa, bloom, godRays, fxaa, spellScreen });
+    const post = new PostFX(gl, scene, camera, { multisampling: msaa, bloom, godRays, fxaa, spellScreen, sharpen });
     const s = gl.getSize(new THREE.Vector2());
     post.setSize(s.x, s.y);
     fx.current = { sun, post };
@@ -270,7 +273,7 @@ export function WorldScene({ runtime }: Props) {
       sun.dispose();
       post.dispose();
     };
-  }, [world, camera, gl, scene, shadowCascades, shadowDistance, shadowMapSize, bloom, godRays, msaa, fxaa, spellScreen]);
+  }, [world, camera, gl, scene, shadowCascades, shadowDistance, shadowMapSize, bloom, godRays, msaa, fxaa, spellScreen, sharpen]);
 
   // Resize, and a pixel-ratio change (render scale, DPR cap, Retro's low
   // internal resolution) resizes the post chain's buffers too.
@@ -332,7 +335,7 @@ export function WorldScene({ runtime }: Props) {
     }
     const dt = Math.min(delta, 0.1);
     const now = performance.now();
-    const st = STYLES[q.style] ?? STYLES.lodestone;
+    const st = STYLES[q.style] ?? STYLES[DEFAULT_STYLE];
     if (!useDebugStore.getState().freezeTime) worldClock.timeOfDayS = worldClock.source ? worldClock.source() : (worldClock.timeOfDayS + Math.min(delta, 0.25)) % DAY_LENGTH_S; // WP15: the world clock online
     advanceWind(dt);
 
@@ -368,7 +371,7 @@ export function WorldScene({ runtime }: Props) {
     const legacyRain = night.online ? night.raining : localPlayer.raining;
     weatherFrame(camera.position, localPlayer.pos, dt, Math.asin(Math.max(-1, Math.min(1, L.sunDir.y))), runtime.terrainGround ? (x, z) => runtime.terrainGround.heightAt(x, z) : null, legacyRain);
     const wm = liveWeather.mix;
-    const look = WEATHER_LOOK[q.style] ?? WEATHER_LOOK.lodestone;
+    const look = WEATHER_LOOK[q.style] ?? WEATHER_LOOK[DEFAULT_STYLE];
     const above = 1 - under;
     // CR 054: no weather indoors, under a base's roof or underground: the camera's exposure (eased over 0.5 s).
     if (world.shelterFor !== runtime) {
@@ -437,7 +440,17 @@ export function WorldScene({ runtime }: Props) {
     windUniforms.uWindSweep.value.set(st.windSweep, st.windSheen);
     liveStyle.torch = st.torch;
     world.sky.uniforms.uSkyStyle.value.set(st.skySat * (1 - 0.35 * overcast), st.skyBright * (1 - 0.25 * overcast), st.skyBands, st.retro ? 0 : 0.6 * (1 - overcast));
-    world.waterU.uWaterStyle.value.set(st.waterTurquoise * (1 - 0.6 * overcast), st.waterFoam, st === STYLES.lodestone ? 0.25 : 0, 0);
+    world.waterU.uWaterStyle.value.set(st.waterTurquoise * (1 - 0.6 * overcast), st.waterFoam, st.waterBand, 0);
+    // Hearth (playtest 6): warm sun against cool sky-lit shade, by day (the moon keeps its own blue).
+    const tintDay = L.day * (1 - 0.6 * overcast);
+    L.lightColor.r *= 1 + (st.sun[0] - 1) * tintDay;
+    L.lightColor.g *= 1 + (st.sun[1] - 1) * tintDay;
+    L.lightColor.b *= 1 + (st.sun[2] - 1) * tintDay;
+    L.lightIntensity *= 1 + (st.sunLevel - 1) * L.day;
+    L.skyColor.r *= 1 + (st.ambient[0] - 1) * tintDay;
+    L.skyColor.g *= 1 + (st.ambient[1] - 1) * tintDay;
+    L.skyColor.b *= 1 + (st.ambient[2] - 1) * tintDay;
+    L.hemiIntensity *= 1 + (st.ambientLevel - 1) * L.day;
     L.lightIntensity *= (1 - 0.55 * overcast) * (1 - 0.35 * storm * expo);
     L.hemiIntensity = L.hemiIntensity * (1 - 0.2 * overcast) * (1 - 0.35 * storm * expo) + flash * 1.4; // a strike lights the world for a blink
     world.sky.uniforms.uSunDir.value.copy(L.sunDir);
@@ -486,7 +499,7 @@ export function WorldScene({ runtime }: Props) {
       // own darkness, never the sky's fog colour); a fog bank pulls it in.
       if (st.fogRange && above > 0.02) fr.set(st.fogRange[0] / above, (st.fogRange[1] * (1 - (0.3 * rain + 0.55 * Math.min(1, wm.fog + wm.dust)) * expo)) / above, above, 0);
       else fr.set(0, 0, 0, 0);
-      fogU.u('uExposure').value = (1.0 + (1 - L.day) * 1.6 * st.nightExposure) * (1 - under) + (world.vertical && world.vertical.cavern + world.vertical.depths > 0.2 ? 1.2 : 1.6) * under;
+      fogU.u('uExposure').value = (1.0 + (1 - L.day) * 1.6 * st.nightExposure) * (1 + (st.exposure - 1) * L.day) * (1 - under) + (world.vertical && world.vertical.cavern + world.vertical.depths > 0.2 ? 1.2 : 1.6) * under;
       // CR 038: the air of the vast caverns (teal haze) and the Depths (ember red).
       const vm = world.vertical;
       const cf = fogU.u('uCaveFog').value as THREE.Vector4;
@@ -505,6 +518,11 @@ export function WorldScene({ runtime }: Props) {
       // The style's screen pass: outlines (thickness in internal pixels), posterize, vignette, dithered quantize.
       f.post.style.outline.set(st.outline, Math.max(1, gl.getPixelRatio() * 1.3), 0.04, 260);
       f.post.style.look.set(st.posterize, st.vignette, st.quantize, st.quantize > 0 ? 1 : 0);
+      // Hearth: contact shading (world radius -> internal pixels; 4 tap pairs on Low, 8 above), olive greens, sharpen.
+      const pxPerM = (size.height * gl.getPixelRatio() * 0.5) / Math.tan(THREE.MathUtils.degToRad(camera.fov) * 0.5);
+      f.post.style.ao.set(st.ao * (1 - 0.8 * under), st.aoRadius, pxPerM, 95); // a cave is all crease: keep its walls readable
+      f.post.style.hearth.set(st.greenTame * (1 - under), st.ao > 0 ? (q.shaderTier === 'low' ? 4 : 8) : 0, 0, 0);
+      if (f.post.sharpen) f.post.sharpen.strength = st.sharpen;
       // Playtest 2 photo mode: depth of field, vignette, grain (a pass that only runs in photo mode).
       const phOn = ph.active && (ph.dof > 0 || ph.vignette > 0 || ph.grain > 0);
       f.post.setPhoto(phOn);
@@ -517,6 +535,10 @@ export function WorldScene({ runtime }: Props) {
       const lift = gr.u('uLift').value as THREE.Vector3;
       gain.copy(GRADE.night.gain).lerp(GRADE.day.gain, day).lerp(GRADE.golden.gain, gold);
       lift.copy(GRADE.night.lift).lerp(GRADE.day.lift, day).lerp(GRADE.golden.lift, gold);
+      // Hearth's split toning is for daylit air; a cave keeps its own blacks.
+      lift.x += st.lift[0] * above;
+      lift.y += st.lift[1] * above;
+      lift.z += st.lift[2] * above;
       let sat = THREE.MathUtils.lerp(GRADE.night.sat, GRADE.day.sat, day);
       sat = THREE.MathUtils.lerp(sat, GRADE.golden.sat, gold);
       sat += st.saturation - 0.15 * overcast - 0.1 * storm;
@@ -531,7 +553,7 @@ export function WorldScene({ runtime }: Props) {
       gain.y *= st.tint[1];
       gain.z *= st.tint[2];
       gr.u('uSaturation').value = Math.max(0, sat + biomeGrade.sat);
-      gr.u('uContrast').value = THREE.MathUtils.lerp(GRADE.night.contrast, GRADE.day.contrast, day) * st.contrast;
+      gr.u('uContrast').value = THREE.MathUtils.lerp(GRADE.night.contrast, GRADE.day.contrast, day) * (st === STYLES.hearth ? 1 + (st.contrast - 1) * above : st.contrast); // Hearth: no extra contrast in a cave (other styles keep theirs)
       f.post.update(L.sunDir, L.lightColor, sunVisibility(L.sunDir.y) * (1 - under));
     }
 
@@ -566,7 +588,14 @@ export function WorldScene({ runtime }: Props) {
           worldDebug.shadersWarm = true;
         });
     }
-    if (f && warm.current.pending) return;
+    // Nor before the first warm-up (no terrain yet, the loading screen is up):
+    // drawing the sky, water and the rest then compiled every one of their
+    // programs synchronously on first use, one after another; on ANGLE/D3D11
+    // with a cold shader cache that was ~95 programs at 0.5-2 s each, an 18-20 s
+    // freeze of the page before the warm-up even began (playtest 6 loading
+    // screen, docs/STATUS.md). Waiting lets the warm-up compile them all in
+    // parallel instead.
+    if (f && (warm.current.pending || (warm.current.post === null && !NO_WARMUP))) return;
 
     // Render (counting the whole frame: shadow passes, scene, post).
     const info = gl.info;

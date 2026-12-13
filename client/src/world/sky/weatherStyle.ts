@@ -23,6 +23,8 @@ export interface WeatherLook {
 }
 
 export const WEATHER_LOOK: Record<VisualStyle, WeatherLook> = {
+  // Hearth: weather you feel more than see drawn: rolling banks, heavier storms, natural bows.
+  hearth: { boltWidth: 1.3, boltIntensity: 4.2, flash: 1, rainbow: 0.85, fogBank: 1.15, stormDark: 0.9, flake: 1, square: false, shimmer: 1 },
   // Soft, luminous: bright bolts in a bloom, full rainbows, rolling banks.
   lodestone: { boltWidth: 1.4, boltIntensity: 4, flash: 1, rainbow: 1, fogBank: 1, stormDark: 0.8, flake: 1, square: false, shimmer: 1 },
   // Bold strokes: thick bolts, saturated bows, bigger flakes.

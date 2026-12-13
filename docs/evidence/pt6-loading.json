@@ -1,0 +1,334 @@
+{
+  "at": "2026-12-09T18:54:39.619Z",
+  "viewport": "1280x720",
+  "runs": [
+    {
+      "name": "high",
+      "tier": "high",
+      "query": "",
+      "timeline": [
+        {
+          "stage": "open",
+          "t": 0
+        },
+        {
+          "stage": "generator",
+          "t": 1005
+        },
+        {
+          "stage": "atlas",
+          "t": 1075
+        },
+        {
+          "stage": "workers",
+          "t": 2106
+        },
+        {
+          "stage": "towns",
+          "t": 2431
+        },
+        {
+          "stage": "land",
+          "t": 3636
+        },
+        {
+          "stage": "details",
+          "t": 16151
+        },
+        {
+          "stage": "settle",
+          "t": 22183
+        },
+        {
+          "stage": "ready",
+          "t": 22626
+        }
+      ],
+      "readyAtMs": 22626,
+      "longTasks": {
+        "count": 20,
+        "totalMs": 5973,
+        "longestMs": 1283
+      },
+      "curtainGoneMs": 23560,
+      "firstCanvasMs": 1005,
+      "framesWatched": 518,
+      "leaks": 0,
+      "leakSample": [],
+      "keys": {
+        "playerMovedM": 0,
+        "panelsOpenAfter": {
+          "panels": 0,
+          "escMenu": false
+        }
+      },
+      "shots": [
+        "pt6-loading-high-open.png",
+        "pt6-loading-high-land.png",
+        "pt6-loading-high-details.png",
+        "pt6-loading-high-after.png"
+      ],
+      "errors": []
+    },
+    {
+      "name": "low",
+      "tier": "low",
+      "query": "",
+      "timeline": [
+        {
+          "stage": "open",
+          "t": 0
+        },
+        {
+          "stage": "generator",
+          "t": 1007
+        },
+        {
+          "stage": "atlas",
+          "t": 1104
+        },
+        {
+          "stage": "workers",
+          "t": 2071
+        },
+        {
+          "stage": "towns",
+          "t": 2327
+        },
+        {
+          "stage": "land",
+          "t": 3301
+        },
+        {
+          "stage": "details",
+          "t": 8265
+        },
+        {
+          "stage": "settle",
+          "t": 11335
+        },
+        {
+          "stage": "ready",
+          "t": 11848
+        }
+      ],
+      "readyAtMs": 11848,
+      "longTasks": {
+        "count": 13,
+        "totalMs": 3775,
+        "longestMs": 951
+      },
+      "curtainGoneMs": 12753,
+      "firstCanvasMs": 1007,
+      "framesWatched": 380,
+      "leaks": 0,
+      "leakSample": [],
+      "keys": null,
+      "shots": [
+        "pt6-loading-low-open.png",
+        "pt6-loading-low-land.png",
+        "pt6-loading-low-details.png",
+        "pt6-loading-low-after.png"
+      ],
+      "errors": []
+    },
+    {
+      "name": "high-phone",
+      "tier": "high",
+      "query": "",
+      "timeline": [
+        {
+          "stage": "open",
+          "t": 0
+        },
+        {
+          "stage": "generator",
+          "t": 1044
+        },
+        {
+          "stage": "atlas",
+          "t": 1133
+        },
+        {
+          "stage": "workers",
+          "t": 2151
+        },
+        {
+          "stage": "towns",
+          "t": 2417
+        },
+        {
+          "stage": "land",
+          "t": 3340
+        },
+        {
+          "stage": "details",
+          "t": 15780
+        },
+        {
+          "stage": "settle",
+          "t": 22776
+        },
+        {
+          "stage": "ready",
+          "t": 23326
+        }
+      ],
+      "readyAtMs": 23326,
+      "longTasks": {
+        "count": 20,
+        "totalMs": 7393,
+        "longestMs": 1479
+      },
+      "curtainGoneMs": 24289,
+      "firstCanvasMs": 955,
+      "framesWatched": 554,
+      "leaks": 0,
+      "leakSample": [],
+      "keys": null,
+      "shots": [
+        "pt6-loading-high-phone-land.png",
+        "pt6-loading-high-phone-details.png",
+        "pt6-loading-high-phone-after.png"
+      ],
+      "errors": []
+    },
+    {
+      "name": "high-hold",
+      "tier": "high",
+      "query": "&loadhold",
+      "timeline": [
+        {
+          "stage": "open",
+          "t": 0
+        },
+        {
+          "stage": "generator",
+          "t": 1354
+        },
+        {
+          "stage": "atlas",
+          "t": 1467
+        },
+        {
+          "stage": "workers",
+          "t": 2977
+        },
+        {
+          "stage": "towns",
+          "t": 3395
+        },
+        {
+          "stage": "land",
+          "t": 4780
+        },
+        {
+          "stage": "shaders",
+          "t": 15531
+        },
+        {
+          "stage": "details",
+          "t": 17083
+        },
+        {
+          "stage": "ready",
+          "t": 43720
+        }
+      ],
+      "readyAtMs": 43720,
+      "longTasks": {
+        "count": 24,
+        "totalMs": 7171,
+        "longestMs": 1314
+      },
+      "curtainGoneMs": 44627,
+      "firstCanvasMs": 1354,
+      "framesWatched": 1249,
+      "leaks": 0,
+      "leakSample": [],
+      "keys": null,
+      "shots": [
+        "pt6-loading-high-hold-slow.png",
+        "pt6-loading-high-hold-after.png"
+      ],
+      "errors": []
+    }
+  ],
+  "checklistAtLastStep": {
+    "stage": "ready",
+    "rows": [
+      {
+        "id": "open",
+        "state": "done",
+        "note": "",
+        "time": "<0.1 s"
+      },
+      {
+        "id": "generator",
+        "state": "done",
+        "note": "",
+        "time": "0.1 s"
+      },
+      {
+        "id": "atlas",
+        "state": "done",
+        "note": "",
+        "time": "1.4 s"
+      },
+      {
+        "id": "workers",
+        "state": "done",
+        "note": "",
+        "time": "0.3 s"
+      },
+      {
+        "id": "towns",
+        "state": "done",
+        "note": "",
+        "time": "1.5 s"
+      },
+      {
+        "id": "land",
+        "state": "done",
+        "note": "152 tiles",
+        "time": "14.9 s"
+      },
+      {
+        "id": "paint",
+        "state": "done",
+        "note": "3.7 MB",
+        "time": "10.6 s"
+      },
+      {
+        "id": "shaders",
+        "state": "done",
+        "note": "129 shaders",
+        "time": "12.8 s"
+      },
+      {
+        "id": "houses",
+        "state": "done",
+        "note": "",
+        "time": "3.4 s"
+      },
+      {
+        "id": "wilds",
+        "state": "done",
+        "note": "",
+        "time": "4.5 s"
+      },
+      {
+        "id": "hills",
+        "state": "done",
+        "note": "",
+        "time": "6.6 s"
+      },
+      {
+        "id": "settle",
+        "state": "done",
+        "note": "",
+        "time": "0.4 s"
+      }
+    ]
+  }
+}

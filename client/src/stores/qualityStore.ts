@@ -37,14 +37,15 @@ export type QualitySetting = QualityTier | 'auto';
 export type ShadowMode = 'off' | 'low' | 'high';
 export type AntiAlias = 'off' | 'fxaa' | 'msaa2' | 'msaa4';
 export type EffectsSetting = 'auto' | 'low' | 'medium' | 'high' | 'ultra';
-export type VisualStyle = 'lodestone' | 'painterly' | 'grim' | 'retro';
+/** 'lodestone' is the playtest-2 default, shown as "Legacy" since the Hearth style replaced it (playtest 6). */
+export type VisualStyle = 'hearth' | 'lodestone' | 'painterly' | 'grim' | 'retro';
 
 export const TIER_ORDER: QualityTier[] = ['low', 'medium', 'high', 'ultra'];
 /** Auto mode never climbs above this (Ultra is opt-in; spec 12's budgets are written for High). */
 export const AUTO_MAX_TIER: QualityTier = 'high';
 export const QUALITY_SETTINGS: QualitySetting[] = ['auto', ...TIER_ORDER];
-export const STYLE_IDS: VisualStyle[] = ['lodestone', 'painterly', 'grim', 'retro'];
-export const DEFAULT_STYLE: VisualStyle = 'lodestone';
+export const STYLE_IDS: VisualStyle[] = ['hearth', 'lodestone', 'painterly', 'grim', 'retro'];
+export const DEFAULT_STYLE: VisualStyle = 'hearth';
 
 /** What each tier costs (shader-shaping and cheap knobs). The world's own table is world/config.ts. */
 export interface QualityPreset {
@@ -179,7 +180,7 @@ export interface PersistedQuality {
 }
 
 export const QUALITY_STORAGE_KEY = 'lodestone_quality_settings';
-export const QUALITY_STORAGE_VERSION = 2;
+export const QUALITY_STORAGE_VERSION = 3;
 
 /**
  * Persisted state of any earlier version -> the current shape. Version 0 (WP02
@@ -188,6 +189,9 @@ export const QUALITY_STORAGE_VERSION = 2;
  * Version 2 (playtest 5): a player saved as Auto has their stored detection
  * thrown away, so the optimistic GPU guess and the governor run again (the old
  * rules could have left them on Low for good); an explicit tier is kept.
+ * Version 3 (playtest 6, Hearth): the old default style 'lodestone' (now
+ * "Legacy") moves to the new default once; Painterly, Grim and Retro were
+ * chosen on purpose and stay. Legacy stays one click away in the Graphics screen.
  * Anything unreadable falls back to the defaults. Pure.
  */
 export function migrateQuality(persisted: unknown, version: number): PersistedQuality {
@@ -199,7 +203,7 @@ export function migrateQuality(persisted: unknown, version: number): PersistedQu
   return {
     setting,
     overrides: sanitizeOverrides(r.overrides),
-    style: isStyle(r.style) ? r.style : DEFAULT_STYLE,
+    style: isStyle(r.style) && !(version < 3 && r.style === 'lodestone') ? r.style : DEFAULT_STYLE,
     effects: isEffects(r.effects) ? r.effects : 'auto',
     detected: version < 2 ? null : sanitizeDetected(r.detected),
     autoNoticed: isTier(r.autoNoticed) && version >= 2 ? r.autoNoticed : null,

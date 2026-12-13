@@ -19,6 +19,8 @@ import * as THREE from 'three';
 import { BlendFunction, BloomEffect, Effect, EffectAttribute, EffectComposer, EffectPass, FXAAEffect, GodRaysEffect, RenderPass, ToneMappingEffect, ToneMappingMode, type Pass } from 'postprocessing';
 import { SKY_GLSL, SKY_STYLE_GLSL } from '../sky/atmosphere';
 import { StyleEffect } from './styleEffect';
+// Playtest 6 Hearth style: contrast-adaptive sharpen, its own small pass at the end.
+import { SharpenEffect } from './sharpenEffect';
 import { FINITE_GLSL, guardLuminanceFragment } from './finiteGuard';
 // Playtest 2 photo mode: depth of field, vignette, grain (its own pass, off outside photo mode).
 import { PhotoEffect } from './photoEffect';
@@ -218,6 +220,8 @@ export interface PostConfig {
   fxaa?: boolean;
   /** Playtest 2: the spell screen effect (medium and up, every style; combat/fx/screen.ts). */
   spellScreen?: boolean;
+  /** Playtest 6 (Hearth): a sharpen pass after the main pass and FXAA. */
+  sharpen?: boolean;
 }
 
 export class PostFX {
@@ -226,6 +230,8 @@ export class PostFX {
   readonly grade = new GradeEffect();
   /** Playtest 2 visual styles: outlines, posterize, vignette, dithered quantize (styleEffect.ts). */
   readonly style = new StyleEffect();
+  /** Hearth's sharpen (null when the chain was built without it). */
+  readonly sharpen: SharpenEffect | null = null;
   readonly sunSource: THREE.Mesh;
   readonly godRays: GodRaysEffect | null = null;
   readonly bloom: BloomEffect | null = null;
@@ -277,6 +283,13 @@ export class PostFX {
       this.composer.addPass(aa);
       this.passes.push(aa);
       last = aa;
+    }
+    if (cfg.sharpen) {
+      this.sharpen = new SharpenEffect();
+      const sp = new EffectPass(camera, this.sharpen);
+      this.composer.addPass(sp);
+      this.passes.push(sp);
+      last = sp;
     }
     this.lastPass = last;
     this.photoPass = new EffectPass(camera, this.photo);

@@ -8,10 +8,12 @@
 // post chain, anti-aliasing, normal maps, light pools) follow `shaderTier`,
 // which only an explicit choice changes (WP19: no recompile on an auto step).
 // The player's overrides apply to both. A style can cap knobs (Retro removes
-// work) without touching what is stored, so switching back restores them.
+// work) or re-spend them (Hearth: shadows and FXAA on every tier, a lower DPR
+// cap with a sharpen) without touching what is stored, so switching back
+// restores them; a control the player set by hand always wins.
 
 import { useMemo } from 'react';
-import { CONTROL_PRESETS, QUALITY_PRESETS, TIER_ORDER, useQualityStore, type GraphicsControls, type Overrides, type QualityTier, type VisualStyle } from './qualityStore';
+import { CONTROL_PRESETS, QUALITY_PRESETS, SHADOW_MODES, TIER_ORDER, useQualityStore, type GraphicsControls, type Overrides, type QualityTier, type VisualStyle } from './qualityStore';
 import { WORLD_TIERS, type WorldTier } from '../world/config';
 import { STYLES, type RetroProfile } from '../world/style/styles';
 
@@ -40,6 +42,8 @@ export interface ResolvedGraphics {
   anisotropy: number;
   /** Spell screen effect (shockwave/shake/flash/shield tint, combat/fx/screen.ts) in the post chain: medium and up, every style (Retro too: the dash shake and your shield tint are feedback, not decoration). */
   spellScreen: boolean;
+  /** Hearth's contrast-adaptive sharpen pass (post chain; a style switch to or from it rebuilds the chain). */
+  sharpen: boolean;
   retro: RetroProfile | null;
 }
 
@@ -50,7 +54,9 @@ export function grassFor(foliage: number): { grassDistance: number; grassDensity
 }
 
 export function resolveGraphics(tier: QualityTier, shaderTier: QualityTier, overrides: Overrides, style: VisualStyle): ResolvedGraphics {
-  const retro = STYLES[style]?.retro ?? null;
+  const profile = STYLES[style] ?? null;
+  const retro = profile?.retro ?? null;
+  const budget = profile?.budget ?? null;
   const cheap: GraphicsControls = { ...CONTROL_PRESETS[tier], ...overrides };
   const shader: GraphicsControls = { ...CONTROL_PRESETS[shaderTier], ...overrides };
   const controls: GraphicsControls = {
@@ -75,6 +81,20 @@ export function resolveGraphics(tier: QualityTier, shaderTier: QualityTier, over
     if (controls.shadows === 'high') controls.shadows = 'low';
     controls.shadowDistance = Math.min(controls.shadowDistance, 140);
   }
+  let raisedCascades = 0;
+  if (budget) {
+    // Hearth: light first. Shadows and clean edges are what make a cheap
+    // picture read (grounded objects, no stair-stepping), so Low keeps them;
+    // high-DPI screens render at most 1.5x and the sharpen pass keeps it crisp.
+    if (overrides.shadows === undefined && SHADOW_MODES.indexOf(controls.shadows) < SHADOW_MODES.indexOf(budget.shadowsFloor)) {
+      // A light rig (one cascade, the near ground) so Low stays cheap: contact and form, not the far hills.
+      controls.shadows = budget.shadowsFloor;
+      if (overrides.shadowDistance === undefined) controls.shadowDistance = Math.min(controls.shadowDistance, budget.shadowFloorDistance);
+      raisedCascades = budget.shadowFloorCascades;
+    }
+    if (overrides.antialias === undefined && controls.antialias === 'off') controls.antialias = budget.aaFloor;
+    if (overrides.dprCap === undefined) controls.dprCap = Math.min(controls.dprCap, budget.dprCap);
+  }
   const base = WORLD_TIERS[tier];
   const world: WorldTier = {
     ...base,
@@ -93,17 +113,19 @@ export function resolveGraphics(tier: QualityTier, shaderTier: QualityTier, over
     controls,
     custom: Object.keys(overrides).length > 0,
     world,
-    shadowCascades: controls.shadows === 'off' ? 0 : controls.shadows === 'low' ? 2 : 3,
+    shadowCascades: controls.shadows === 'off' ? 0 : raisedCascades > 0 ? raisedCascades : controls.shadows === 'low' ? 2 : 3,
     shadowMapSize: controls.shadows === 'high' ? 2048 : 1024,
     shadowDistance: controls.shadows === 'off' ? 0 : controls.shadowDistance,
     bloom: controls.post && WORLD_TIERS[shaderTier].bloom,
     godRays: controls.post && WORLD_TIERS[shaderTier].godRays,
     msaa: controls.antialias === 'msaa4' ? 4 : controls.antialias === 'msaa2' ? 2 : 0,
-    fxaa: controls.antialias === 'fxaa' && controls.post,
+    // FXAA belongs to the post effects, except in a style that makes clean edges part of its look (Hearth).
+    fxaa: controls.antialias === 'fxaa' && (controls.post || budget !== null),
     normalMaps: sp.normalMaps,
     maxLights: sp.maxLights,
     anisotropy: TIER_ORDER.indexOf(shaderTier) >= TIER_ORDER.indexOf('high') ? 8 : 4,
     spellScreen: shaderTier !== 'low',
+    sharpen: (profile?.sharpen ?? 0) > 0,
     retro,
   };
 }
